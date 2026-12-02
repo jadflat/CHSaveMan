@@ -20,7 +20,7 @@
 #include "TitleFont.h"          // SansBold12 cut to 0x20..0x5A (tools/gen_titlefont.py)
 #include "Names.h"      // the save codes and their games (tools/gen_names.py)
 
-#define SAVM_VERSION "0.21"
+#define SAVM_VERSION "0.22"
 
 enum Col : uint8_t { C_BG, C_PANEL, C_EDGE, C_TEXT, C_DIM, C_HI, C_GOOD, C_BAD, C_WARN };
 
@@ -633,16 +633,23 @@ static bool ignored(const char *path) {
 }
 static bool rowMiss(const char *code) { return code[0] == '-' || strchr(code, '|'); }
 
+__attribute__((noinline)) static void upcase(char *c) { for (; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32; }
+static bool splitLine(char *l, const char *&code, const char *&name) {
+    char *sp = strchr(l, ' ');
+    if (!sp) return false;
+    *sp = 0;
+    char *c = sp + 1;
+    name = "";
+    sp = strchr(c, ' ');
+    if (sp) { *sp = 0; name = sp + 1; }
+    code = c;
+    return true;
+}
 static void listLine(char *l, uint8_t n) {     // PATH CODE NAME
     (void)n;
     if (l[0] == '#') return;
-    char *sp = strchr(l, ' ');
-    if (!sp) return;
-    *sp = 0;
-    char *code = sp + 1;
-    const char *name = "";
-    sp = strchr(code, ' ');
-    if (sp) { *sp = 0; name = sp + 1; }
+    const char *code, *name;
+    if (!splitLine(l, code, name)) return;
     bool ign = ignored(l), miss = rowMiss(code);
     if (ign) listIgn++;
     else { listAll++; if (miss) listMiss++; }
@@ -652,13 +659,13 @@ static void listLine(char *l, uint8_t n) {     // PATH CODE NAME
     if (v >= listTop && v < listTop + LIST_ROWS) {
         char *r = listRow[v - listTop];
         snprintf(r, sizeof listRow[0], "%s %s", code, name);
-        for (; *r; r++) if (*r >= 'a' && *r <= 'z') *r -= 32;      // the font has capitals only
+        upcase(r);      // the font has capitals only
     }
     if ((int32_t)v == detWant) {
         snprintf(det.path, sizeof det.path, "%s", l);
         snprintf(det.code, sizeof det.code, "%s", code);
         snprintf(det.name, sizeof det.name, "%s", name);
-        for (char *c = det.name; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32;
+        upcase(det.name);
         det.ign = ign;
     }
 }
@@ -691,13 +698,10 @@ static uint16_t hideLen = 0, hideCnt = 0, hideN = 0;
 static bool hideFull = false, hideOpen = false;     // hideOpen: the append is written, IGNORE.TXT closes next frame
 static void hideLine(char *l, uint8_t n) {
     (void)n;
-    char *sp = strchr(l, ' ');
-    if (l[0] == '#' || !sp) return;
-    *sp = 0;
-    char *e = strchr(sp + 1, ' ');
-    if (e) *e = 0;
-    if (!rowMiss(sp + 1) || ignored(l)) return;
-    uint16_t k = (uint16_t)(sp - l) + 1;
+    const char *code, *name;
+    if (l[0] == '#' || !splitLine(l, code, name)) return;
+    if (!rowMiss(code) || ignored(l)) return;
+    uint16_t k = (uint16_t)strlen(l) + 1;
     if (ignMore || ignLen + 1 + hideLen + k > TXT_CAP) { hideFull = true; return; }
     if (hideLen + k >= sizeof listRow) return;          // the next pass (a NUL stays at the end: debug STATE)
     memcpy(hideBuf + hideLen, l, k - 1);
@@ -725,13 +729,8 @@ static void csvLine(char *l, uint8_t n) {
         if (csvOpen) sdio::listAdd(head, sizeof head - 1);
     }
     if (!csvOpen) return;
-    char *sp = strchr(l, ' ');
-    if (!sp) return;
-    *sp = 0;
-    char *code = sp + 1;
-    const char *name = "";
-    sp = strchr(code, ' ');
-    if (sp) { *sp = 0; name = sp + 1; }
+    const char *code, *name;
+    if (!splitLine(l, code, name)) return;
     bool ign = ignored(l);
     char folder[44] = "GAMES";
     const char *leaf = leafOf(l);
@@ -740,11 +739,11 @@ static void csvLine(char *l, uint8_t n) {
     int k = 0;
     csvField(o, k, sizeof o, leaf, false);
     csvField(o, k, sizeof o, folder, true);
-    csvField(o, k, sizeof o, code[0] == '-' ? "" : code, true);
+    bool none = code[0] == '-';
+    csvField(o, k, sizeof o, none ? "" : code, true);
     csvField(o, k, sizeof o, name, true);
-    const char *why = code[0] == '-' ? "no save code found" : strchr(code, '|') ? "unsure: several codes" : "";
-    if (ign) why = *why ? (code[0] == '-' ? "ignored; no save code found" : "ignored; unsure: several codes") : "ignored";
-    k += snprintf(o + k, sizeof o - k, "%s\r\n", why);
+    const char *why = none ? "no save code found" : strchr(code, '|') ? "unsure: several codes" : "";
+    k += snprintf(o + k, sizeof o - k, "%s%s%s\r\n", ign ? "ignored" : "", ign && *why ? "; " : "", why);
     if (sdio::listAdd(o, (uint16_t)k) != sdio::OK) csvOpen = false;
     else csvRows++;
 }

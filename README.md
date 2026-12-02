@@ -9,7 +9,9 @@ and which game owns each save. It backs them up to the SD card, restores them an
 
 ## Install
 
-1. Copy `SAVEMAN.CHG` (from the release, or `dist/`) to the `GAMES` folder of the SD card (FAT16 or FAT32).
+Supports CHGame Rev0 and Rev1/1.5 (CHGame 0.4.1). Rev1 is untested on real hardware. `SAVEMAN.chgame` is one file with a build for each board; `SAVEMAN-0.22-rev0.CHG` and `SAVEMAN-0.22-rev1.CHG` are the per-board files for the SD card.
+
+1. Copy the `.CHG` for your board (`SAVEMAN-0.22-rev0.CHG` or `-rev1.CHG`, from the release or `dist/`) to the `GAMES` folder of the SD card (FAT16 or FAT32).
 2. Pick SAVE MANAGER in the menu. Hold START for 3 s to leave.
 
 **Back up first.** SaveMan writes the flash pages every game shares. Each restore and erase first saves the

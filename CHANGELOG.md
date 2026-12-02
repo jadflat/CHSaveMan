@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22 (2026-12-02)
+
+- Supports CHGame Rev0 and Rev1/1.5 (CHGame 0.4.1). Rev1 is untested on real hardware.
+- `dist/SAVEMAN.chgame` is one file with a build for each board; `SAVEMAN-0.22-rev0.CHG` and `-rev1.CHG` are the per-board files for the SD card.
+- Vendored CHGame updated to 0.4.1; the sketch is trimmed to fit.
+
 ## 0.21 (2026-11-05)
 - GAMES LIST, SAVES ONLY: shorter footer, so the row counter no longer runs into it.
 - README pictures come from one command (`tools/pictures.py`).
